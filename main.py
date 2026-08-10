@@ -1,14 +1,17 @@
 """
 AI Service — Python/LangGraph sandbox variant.
 
-Step 2 scope only (per the integration kickoff plan): prove the wire between
-Glific and this service. Echoes back what it's given — no LangGraph, no model
-call, no MCP call yet. Those land once this round-trip is confirmed working.
+Step 3 scope: real LangGraph agent loop with tool-calling (graph.py), against
+a mock get_flow tool (tools.py) standing in for the real MCP call until its
+endpoint/auth details are wired in. No MCP call yet, no LangFuse tracing yet.
 """
 import os
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+from langchain_core.messages import HumanMessage
+
+from graph import graph
 
 app = FastAPI(title="Glific AI Service (Python/LangGraph sandbox)")
 
@@ -42,8 +45,20 @@ def health():
 
 @app.post("/run", response_model=RunResponse)
 def run(req: RunRequest):
+    flow_id = req.content.get("flow_id")
+    prompt = (
+        f"Review flow {flow_id}. Call get_flow to read its structure, "
+        "then summarize what it does and flag anything that looks wrong."
+    )
+    final_state = graph.invoke({"messages": [HumanMessage(content=prompt)]})
+    answer = final_state["messages"][-1].content
+
+    tool_calls_made = [
+        m.name for m in final_state["messages"] if getattr(m, "type", None) == "tool"
+    ]
+
     return RunResponse(
         job_id=req.job_id,
-        result={"echo": req.content, "skill_name": req.skill_name},
+        result={"skill_name": req.skill_name, "answer": answer, "tools_called": tool_calls_made},
         cost_tokens=0,
     )
