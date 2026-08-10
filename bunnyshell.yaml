@@ -1,27 +1,21 @@
 kind: Environment
-name: ai-service-python-sandbox
+name: pyt
 type: primary
 
 components:
-  - kind: Service
+  - kind: Application
     name: ai-service-python
-    gitRepo: https://github.com/akanshaaa19/ai-service-python.git
+    gitRepo: 'https://github.com/akanshaaa19/ai-service-python.git'
     gitBranch: main
+    gitApplicationPath: /
     dockerCompose:
       build:
-        context: .
+        context: ./
         dockerfile: Dockerfile
       ports:
         - '8001:8001'
-      environment:
-        MCP_BASE_DOMAIN: '{{ env.variables.MCP_BASE_DOMAIN }}'
-        MCP_STAFF_USERNAME: '{{ env.variables.MCP_STAFF_USERNAME }}'
-        MCP_STAFF_PASSWORD: '{{ env.variables.MCP_STAFF_PASSWORD }}'
-        ANTHROPIC_API_KEY: '{{ env.variables.ANTHROPIC_API_KEY }}'
-        OPENAI_API_KEY: '{{ env.variables.OPENAI_API_KEY }}'
-        LANGFUSE_PUBLIC_KEY: '{{ env.variables.LANGFUSE_PUBLIC_KEY }}'
-        LANGFUSE_SECRET_KEY: '{{ env.variables.LANGFUSE_SECRET_KEY }}'
     hosts:
       - hostname: 'ai-service-python-{{ env.base_domain }}'
+        path: /
         servicePort: 8001
         public: true
