@@ -1,12 +1,26 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.32.0
-pydantic>=2.9.2
-langgraph>=0.2.39
-langchain>=0.3.4
-langchain-anthropic>=0.2.4
-langfuse>=2.53.1
-# FR-3: externalised transcript — thread_id + durable checkpointer
-langgraph-checkpoint-postgres>=2.0.0
-psycopg[binary,pool]>=3.2.0
-# FR-4: real Glific MCP reads instead of mock tools
-langchain-mcp-adapters>=0.1.0
+# Pinned to major versions actually verified working on 2026-08-19.
+# The previous floors (langgraph>=0.2.39, langfuse>=2.53.1) silently resolved to
+# 1.x and 4.x, which are different APIs -- langfuse moved its LangChain handler
+# from langfuse.callback to langfuse.langchain, and a fresh install could have
+# landed anywhere. Upper bounds so that stops happening.
+fastapi>=0.141,<1
+uvicorn[standard]>=0.52,<1
+pydantic>=2.13,<3
+
+langchain>=1.3,<2
+langgraph>=1.2,<2
+langchain-anthropic>=1.5,<2
+
+# FR-3: externalised transcript -- thread_id + durable checkpointer
+langgraph-checkpoint-postgres>=3.1,<4
+psycopg[binary,pool]>=3.3,<4
+
+# FR-4: real Glific MCP reads
+langchain-mcp-adapters>=0.3,<1
+
+# FR-11 tracing.
+# LangSmith needs NO code and no entry here -- it arrives via langchain and
+# activates on env vars alone (LANGSMITH_TRACING/LANGSMITH_API_KEY).
+# LangFuse is declared for when it gets wired; v4 is what's installed and its
+# handler lives at langfuse.langchain.CallbackHandler, not langfuse.callback.
+langfuse>=4.14,<5

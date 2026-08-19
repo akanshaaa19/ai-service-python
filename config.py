@@ -29,3 +29,11 @@ def mcp_headers() -> dict:
         "X-Glific-Phone": MCP_PHONE,
         "X-Glific-Password": MCP_PASSWORD,
     }
+
+
+# FR-11 -- tracing. LangSmith needs no code: langchain traces automatically when
+# these are set, so this only reports whether it is on. Note the current env var
+# names are LANGSMITH_*; the older LANGCHAIN_* names still work as aliases but
+# should not be relied on.
+def tracing_enabled() -> bool:
+    return os.environ.get("LANGSMITH_TRACING", "").lower() in ("1", "true", "yes")

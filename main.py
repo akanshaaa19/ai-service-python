@@ -15,6 +15,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 
@@ -39,10 +40,20 @@ async def lifespan(app: FastAPI):
     global _tools
     _tools = await tools_mod.load_tools()
     yield
+    await tools_mod.close_tools()
     await graph_mod.close_checkpointer()
 
 
 app = FastAPI(title="Glific AI Service (Python/LangGraph)", lifespan=lifespan)
+
+# Wide open on purpose: this is a sandbox reached from a local HTML demo page
+# and from Bunnyshell, so the origin varies. Tighten before anything real.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class Skill(BaseModel):
@@ -84,6 +95,7 @@ async def health():
         "mcp_configured": config.mcp_configured(),
         "mcp_tools": tools_mod.tool_names(_tools),
         "durable_threads": bool(config.DATABASE_URL),
+        "tracing": config.tracing_enabled(),
         "model": config.MODEL,
         "implements": ["FR-1", "FR-3", "FR-4", "FR-5", "FR-12"],
     }
@@ -119,7 +131,21 @@ async def run(req: RunRequest):
     # The system prompt is applied inside the graph, not stored in state.
     final_state = await compiled.ainvoke(
         {"messages": [HumanMessage(content=skills.user_text(req.content))]},
-        config={"configurable": {"thread_id": thread_id}},
+        config={
+            "configurable": {"thread_id": thread_id},
+            # Carry Glific's own identifiers into the trace so a run can be
+            # found from a message in ai_messages, and vice versa. Without
+            # this, traces are anonymous and correlating one to a complaint
+            # ("this answer was wrong") means guessing by timestamp.
+            "metadata": {
+                "glific_job_id": req.job_id,
+                "glific_thread_id": thread_id,
+                "glific_org_id": (req.org or {}).get("id"),
+                "skill_name": skill_dict.get("name"),
+                "routed": routed,
+            },
+            "tags": ["glific", skill_dict.get("name") or "general-turn"],
+        },
     )
 
     messages = final_state["messages"]
