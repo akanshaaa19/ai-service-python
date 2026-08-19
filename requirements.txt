@@ -5,3 +5,8 @@ langgraph>=0.2.39
 langchain>=0.3.4
 langchain-anthropic>=0.2.4
 langfuse>=2.53.1
+# FR-3: externalised transcript — thread_id + durable checkpointer
+langgraph-checkpoint-postgres>=2.0.0
+psycopg[binary,pool]>=3.2.0
+# FR-4: real Glific MCP reads instead of mock tools
+langchain-mcp-adapters>=0.1.0
